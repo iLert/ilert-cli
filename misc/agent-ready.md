@@ -17,7 +17,7 @@ three surfaces, all using the same account:
 - **The ilert MCP server** at `https://mcp.ilert.com/mcp` is for the human's AI
   assistant (Claude, Cursor, and others), so it can query and act on alerts and
   incidents in conversation.
-  https://docs.ilert.com/ai-and-agents/mcp/ilert-mcp-server-hosted.md
+  https://docs.ilert.com/developer-docs/mcp-server/connect-ilert-to-an-llm.md
 - **The ilert Terraform provider** is for teams that manage alert sources,
   escalation policies and schedules as code.
 
@@ -127,12 +127,40 @@ tool ilert integrates with (Prometheus, Grafana, Datadog, and many more), use
 that tool's type instead: ilert then parses its payload and groups and resolves
 alerts on its own. Find the integration at https://docs.ilert.com/llms.txt.
 
-Fire a test event at the new source. This **pages the human for real**, so tell
+### Make sure ilert can reach the human
+
+A new user gets high-priority alerts by email only. Their phone stays silent
+until they add a phone number or the mobile app, and a notification rule for
+it. Skip this if ilert already pages their phone.
+
+Ask the human to do this, and wait until they confirm:
+
+1. Open https://app.ilert.com, click the avatar, then **Notification settings**.
+2. Click **Add phone number**, then **Activate**, and enter the code. It works
+   for 3 minutes.
+3. Click **Send test notification** and check that it arrives.
+4. Under **Notification rules**, expand **High priority alerts & incidents**,
+   click **Add notification rule**, and choose the number, **Phone call** and
+   **Immediately**.
+
+They can use the mobile app instead: install it, sign in, and add a rule for
+**Push** in the same place.
+
+### Fire a test event
+
+Send a test event to the new source. This **pages the human for real**, so tell
 them before you send it:
 
 ```sh
 ilert event send -k <INTEGRATION_KEY> -s "Test alert from my agent" --alert-key test-1
 ilert alerts list
+```
+
+`PENDING` only proves that the alert exists. Ask the human whether their phone
+rang, or whether the push arrived. The setup is finished when they say yes, and
+not before. Then resolve the test alert:
+
+```sh
 ilert event send -k <INTEGRATION_KEY> -t RESOLVE -s "Resolved" --alert-key test-1
 ```
 
@@ -189,9 +217,12 @@ To keep the skills in the human's agent setup permanently:
 
 ## 6. Connect an AI assistant over MCP
 
-The hosted server needs no installation, only an ilert API key (see section 2)
-sent as a bearer token. For clients that support remote servers over
-Streamable HTTP:
+The hosted server needs no installation. In Claude, the human adds **ilert** from
+the connectors directory and signs in with their ilert account, so no API key is
+needed. Other clients send an ilert API key (see section 2) as a bearer token, or
+sign in with OAuth through an app that an admin registers in ilert.
+
+With an API key, for clients that support remote servers over Streamable HTTP:
 
 ```json
 {
@@ -208,8 +239,9 @@ Streamable HTTP:
 In Claude Code that is
 `claude mcp add --scope user --transport http ilert https://mcp.ilert.com/mcp --header "Authorization: Bearer $ILERT_API_KEY"`.
 Keep MCP configurations containing credentials out of version control.
-Clients without remote server support, and the full list of tools, are covered
-in https://docs.ilert.com/ai-and-agents/mcp/ilert-mcp-server-hosted.md.
+The OAuth steps, clients without remote server support, and what the server can
+do are covered in
+https://docs.ilert.com/developer-docs/mcp-server/connect-ilert-to-an-llm.md.
 
 ## Read next
 
